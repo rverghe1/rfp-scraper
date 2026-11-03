@@ -213,6 +213,11 @@ def append_rows(rows, sheet_name=RESULTS_SHEET_NAME, header=HEADER, cross_portal
 
     # Columns we never overwrite on update - manual/human-owned cells.
     manual_cols = {h for h in header if "(manual)" in h.lower()}
+    # "Scraped At" is the first-seen date: a re-scrape of a posting already on
+    # the sheet refreshes its status/LLM columns but must keep the original
+    # timestamp (the Hex funnel buckets "found" by it, so overwriting it made
+    # October finds look like November ones). Kept only while non-blank.
+    first_seen_cols = {"Scraped At"}
 
     new_row_values = []
     batch_updates = []  # [{"range": "A5:O5", "values": [[...]]}]
@@ -249,8 +254,9 @@ def append_rows(rows, sheet_name=RESULTS_SHEET_NAME, header=HEADER, cross_portal
         existing_row = existing[existing_row_num - 1] if existing_row_num - 1 < len(existing) else []
         merged = []
         for col_idx, h in enumerate(header):
-            if h in manual_cols:
-                merged.append(existing_row[col_idx] if col_idx < len(existing_row) else "")
+            old = existing_row[col_idx] if col_idx < len(existing_row) else ""
+            if h in manual_cols or (h in first_seen_cols and old):
+                merged.append(old)
             else:
                 merged.append(row_values[col_idx])
         end_cell = gspread.utils.rowcol_to_a1(existing_row_num, len(header))
