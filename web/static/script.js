@@ -4,7 +4,7 @@
   // Columns shown in the main table, in order. Everything else appears in
   // the expanded detail row (click anywhere on a row to toggle it) - same
   // pattern as the chow-scraper dashboard.
-  const TABLE_COLUMNS = ["Portal", "Title", "Facility", "State", "Closing Date", "Scraped At", "LLM Bucket", "Shared in Slack"];
+  const TABLE_COLUMNS = ["Portal", "Title", "Facility", "State", "Closing Date", "Scraped At", "LLM Bucket", "Shared in Slack", "Owner"];
   const DETAIL_SECTIONS = [
     ["Posting", ["Agency", "Status", "LLM Lifecycle", "LLM Reasoning", "LLM Disqualifier", "Notes", "Link"]],
     ["Tracking", ["Slack Thread Link", "Verdict"]],
@@ -13,13 +13,14 @@
 
   const BADGE_COLUMNS = new Set(["Bucket", "Status", "LLM Bucket", "LLM Lifecycle"]);
   const TRUNCATE_COLUMNS = new Set(["Notes", "LLM Reasoning", "LLM Disqualifier"]);
-  const FILTERABLE_COLUMNS = ["Portal", "State", "LLM Bucket", "Status"];
+  const FILTERABLE_COLUMNS = ["Portal", "State", "LLM Bucket", "Status", "Owner"];
   const TITLE_COLUMN = "Title";
   const LINK_COLUMN = "Link";
   const SHARED_COLUMN = "Shared in Slack";
   const SLACK_LINK_COLUMN = "Slack Thread Link";
   const FACILITY_COLUMN = "Facility";
   const VERDICT_COLUMN = "Verdict";
+  const OWNER_COLUMN = "Owner";
 
   const state = {
     tab: "results",
@@ -81,7 +82,24 @@
     }
   }
 
+  function refreshOwnerOptions() {
+    let list = document.getElementById("ownerOptions");
+    if (!list) {
+      list = document.createElement("datalist");
+      list.id = "ownerOptions";
+      document.body.appendChild(list);
+    }
+    list.innerHTML = "";
+    const names = [...new Set(state.rows.map((r) => (r[OWNER_COLUMN] || "").trim()).filter(Boolean))].sort();
+    for (const n of names) {
+      const opt = document.createElement("option");
+      opt.value = n;
+      list.appendChild(opt);
+    }
+  }
+
   function buildFilterBar() {
+    refreshOwnerOptions();
     els.filterBar.innerHTML = "";
     for (const col of FILTERABLE_COLUMNS) {
       if (!state.header.includes(col)) continue;
@@ -313,6 +331,42 @@
     return wrap;
   }
 
+  // Free-text owner (who's pursuing the RFP) with the names already used on
+  // other rows offered as suggestions.
+  function ownerField(row) {
+    const raw = row[OWNER_COLUMN] || "";
+    const input = document.createElement("input");
+    input.type = "text";
+    input.placeholder = "Owner…";
+    input.value = raw;
+    input.className = "tracking-input";
+    input.setAttribute("list", "ownerOptions");
+    input.addEventListener("click", (e) => e.stopPropagation());
+
+    const commit = async () => {
+      const value = input.value.trim();
+      if (value === raw) return;
+      input.disabled = true;
+      try {
+        const result = await saveTracking(row, { owner: value });
+        row[OWNER_COLUMN] = result.owner ?? value;
+        if (!state.header.includes(OWNER_COLUMN)) state.header.push(OWNER_COLUMN);
+        buildFilterBar();
+        render();
+      } catch (err) {
+        input.value = raw;
+        showStatus(`Couldn't save: ${err.message}`, "error");
+      } finally {
+        input.disabled = false;
+      }
+    };
+    input.addEventListener("blur", commit);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") input.blur();
+    });
+    return input;
+  }
+
   function verdictField(row) {
     const raw = row[VERDICT_COLUMN] || "";
     const textarea = document.createElement("textarea");
@@ -352,6 +406,11 @@
 
     if (col === FACILITY_COLUMN) {
       td.appendChild(facilityField(row));
+      return td;
+    }
+
+    if (col === OWNER_COLUMN) {
+      td.appendChild(ownerField(row));
       return td;
     }
 

@@ -45,7 +45,10 @@ TABS = {
 SHARED_COL = "Shared in Slack"
 LINK_COL = "Slack Thread Link"
 VERDICT_COL = "Verdict"
-LAZY_TRACKING_COLS = (SHARED_COL, LINK_COL, VERDICT_COL)
+# Who's pursuing the RFP - free text so any name works; the UI suggests the
+# names already used on other rows.
+OWNER_COL = "Owner"
+LAZY_TRACKING_COLS = (SHARED_COL, LINK_COL, VERDICT_COL, OWNER_COL)
 
 # "Facility" is NOT lazily created like the above - it's core.sheets.HEADER's
 # own column (position 2), always present from the scraper's own writes.
@@ -159,6 +162,7 @@ class TrackingUpdate(BaseModel):
     link: Optional[str] = None
     facility: Optional[str] = None
     verdict: Optional[str] = None
+    owner: Optional[str] = None
 
 
 def _ensure_tracking_columns(ws, header):
@@ -240,6 +244,10 @@ def update_tracking(update: TrackingUpdate, tab: str = "results"):
         batch.append({"range": gspread.utils.rowcol_to_a1(row_num, cols[VERDICT_COL]),
                        "values": [[update.verdict]]})
         result["verdict"] = update.verdict
+    if update.owner is not None:
+        batch.append({"range": gspread.utils.rowcol_to_a1(row_num, cols[OWNER_COL]),
+                       "values": [[update.owner]]})
+        result["owner"] = update.owner
 
     if batch:
         ws.batch_update(batch, value_input_option="USER_ENTERED")
