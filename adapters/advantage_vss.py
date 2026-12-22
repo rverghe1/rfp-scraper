@@ -22,15 +22,21 @@ _ROW_PREFIX = "vss.page.VVSSX10019.gridView1.group1.cardGrid.grid1.rows"
 
 
 def search(page, base_url, keyword):
-    page.goto(base_url, timeout=30000)
-    page.wait_for_timeout(2500)
+    # Don't wait for the full "load" event: on Railway, Kentucky's page
+    # never fired it within 30s (2026-12 cron logs) though the app itself
+    # renders fine. Wait for the content we need instead.
+    resp = page.goto(base_url, timeout=60000, wait_until="domcontentloaded")
+    if resp is not None and resp.status >= 400:
+        raise RuntimeError(f"{base_url} returned HTTP {resp.status}")
     heading = page.get_by_text("View Published Solicitations", exact=False).first
+    heading.wait_for(timeout=45000)
+    page.wait_for_timeout(1500)
     heading.evaluate_handle("e => e.parentElement").as_element().click()
-    page.wait_for_timeout(3000)
 
-    kw_input = page.query_selector(
-        "[data-qa-id='vss.page.VVSSX10019.gridView1.group1.cardSearch.search1.QRY_SRCH_STRING']"
-    )
+    kw_sel = "[data-qa-id='vss.page.VVSSX10019.gridView1.group1.cardSearch.search1.QRY_SRCH_STRING']"
+    page.wait_for_selector(kw_sel, timeout=45000)
+    page.wait_for_timeout(1500)
+    kw_input = page.query_selector(kw_sel)
     kw_input.fill(keyword)
     page.query_selector(
         "[data-qa-id='vss.page.VVSSX10019.gridView1.group1.cardSearch.searchActions.search.button']"

@@ -35,6 +35,11 @@ def login(page, cred=None):
     page.fill("#body_x_txtPass", cred["Password"])
     page.click("#body_x_btnLogin")
     page.wait_for_timeout(3000)
+    if "Invalid login or password" in page.inner_text("body"):
+        # Without a session the search page is a reCAPTCHA browser check and
+        # search() would just time out - say what's actually wrong.
+        raise RuntimeError("eMMA login failed (invalid login or password) - "
+                           "update the eMMA entry in the SECRETS_JSON Railway variable")
 
 
 def search(page, keyword):
