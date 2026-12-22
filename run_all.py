@@ -81,7 +81,7 @@ from adapters import (
     mississippi, bidbuy, pa_emarketplace, scbo, utah, bidnet, magic_ms, michigan,
     nh_dhhs, commbuys, oregonbuys, emma_md, nyscr, edison_tn, arbuy, movers_mo,
     instantmarkets_mo, cal_eprocure, kentucky_vss, colorado_vss, nhprocure,
-    arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier,
+    arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids,
 )
 import requests
 
@@ -1194,6 +1194,34 @@ def run_kansas_esupplier(facilities):
     _classify_and_route("kansas_esupplier", rows)
 
 
+def run_iowa_bids(facilities):
+    # Iowa bid opportunities (DAS) - public JSON endpoint, no login, no
+    # browser (see adapters/iowa_bids.py). State agencies only; Iowa county
+    # bids come in through BidNet Iowa. Pull every active bid once and
+    # filter title + description locally.
+    all_open = iowa_bids.fetch_all_open()
+    print(f"[iowa_bids] {len(all_open)} active bids pulled")
+    all_hits, seen = [], set()
+    for kw in KEYWORDS:
+        for r in iowa_bids.filter_keyword(all_open, kw):
+            if r["ref"] in seen:
+                continue
+            seen.add(r["ref"])
+            all_hits.append(r)
+
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    # Agency name is a state agency, not a jurisdiction - use the county
+    # when the posting has one, otherwise just "Iowa" for state signal.
+    rows = [
+        _build_row("Bid Opportunities (IA)", r["title"], r["org"], "IA", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']} {r['description'][:150]}".strip(), now,
+                   _match_facility(r["title"], f"{r['county']} County, Iowa" if r["county"] else "Iowa",
+                                   facilities))
+        for r in all_hits
+    ]
+    _classify_and_route("iowa_bids", rows)
+
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1310,6 +1338,7 @@ PORTALS = {
     "webs_wa": run_webs_wa,
     "gpr_ga": run_gpr_ga,
     "kansas_esupplier": run_kansas_esupplier,
+    "iowa_bids": run_iowa_bids,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,
