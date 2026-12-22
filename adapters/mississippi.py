@@ -16,6 +16,8 @@ def search(page, keyword):
     from urllib.parse import quote_plus
     page.goto(f"{BASE_URL}/Search?keyword={quote_plus(keyword)}", timeout=30000)
     page.wait_for_timeout(2500)
+    if "Cloudflare" in page.title() or "you have been blocked" in page.inner_text("body"):
+        raise RuntimeError("ms.gov blocked the request (Cloudflare)")
 
     results = []
     for block in page.query_selector_all(".well.well-large"):

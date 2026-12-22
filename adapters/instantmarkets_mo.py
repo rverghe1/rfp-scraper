@@ -93,6 +93,13 @@ def search(page, keyword, status="Active", max_pages=MAX_PAGES):
     for page_num in range(1, max_pages + 1):
         data = _capture_search(page, _widget_url(keyword, page_num, status))
         if not data:
+            # A search with zero hits still fires the XHR, so no response on
+            # page 1 means the widget never ran - in practice Cloudflare's
+            # block page ("Sorry, you have been blocked", HTTP 403). Surface
+            # it instead of returning nothing.
+            if page_num == 1:
+                raise RuntimeError("instantmarkets.com search never ran - likely blocked "
+                                   f"(page title: {page.title()!r})")
             break
         resp = data.get("response") or {}
         opps = resp.get("opps") or []
