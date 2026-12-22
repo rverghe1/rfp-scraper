@@ -81,7 +81,7 @@ from adapters import (
     mississippi, bidbuy, pa_emarketplace, scbo, utah, bidnet, magic_ms, michigan,
     nh_dhhs, commbuys, oregonbuys, emma_md, nyscr, edison_tn, arbuy, movers_mo,
     instantmarkets_mo, cal_eprocure, kentucky_vss, colorado_vss, nhprocure,
-    arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids, texas_esbd,
+    arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids, texas_esbd, nc_evp,
 )
 import requests
 
@@ -1239,6 +1239,30 @@ def run_texas_esbd(facilities):
     ]
     _classify_and_route("texas_esbd", rows)
 
+def run_nc_evp(facilities):
+    # North Carolina eVP - public, no login (see adapters/nc_evp.py). State
+    # agencies plus many counties and cities. Fetch every open solicitation
+    # once and filter title + description locally.
+    with new_page(headless=True) as page:
+        all_open = nc_evp.fetch_all_open(page)
+    print(f"[nc_evp] {len(all_open)} open solicitations pulled from eVP")
+    all_hits, seen = [], set()
+    for kw in KEYWORDS:
+        for r in nc_evp.filter_keyword(all_open, kw):
+            if r["ref"] in seen:
+                continue
+            seen.add(r["ref"])
+            all_hits.append(r)
+
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("eVP (NC)", r["title"], r["org"], "NC", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']} {r['description'][:150]}".strip(), now,
+                   _match_facility(r["title"], f"{r['org']}, North Carolina", facilities))
+        for r in all_hits
+    ]
+    _classify_and_route("nc_evp", rows)
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1357,6 +1381,7 @@ PORTALS = {
     "kansas_esupplier": run_kansas_esupplier,
     "iowa_bids": run_iowa_bids,
     "texas_esbd": run_texas_esbd,
+    "nc_evp": run_nc_evp,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,
