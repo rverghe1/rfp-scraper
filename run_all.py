@@ -81,7 +81,7 @@ from adapters import (
     mississippi, bidbuy, pa_emarketplace, scbo, utah, bidnet, magic_ms, michigan,
     nh_dhhs, commbuys, oregonbuys, emma_md, nyscr, edison_tn, arbuy, movers_mo,
     instantmarkets_mo, cal_eprocure, kentucky_vss, colorado_vss, nhprocure,
-    arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids,
+    arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids, texas_esbd,
 )
 import requests
 
@@ -1222,6 +1222,23 @@ def run_iowa_bids(facilities):
     _classify_and_route("iowa_bids", rows)
 
 
+def run_texas_esbd(facilities):
+    # Texas ESBD (Comptroller, txsmartbuy.gov) - public JSON service, no
+    # login, no browser (see adapters/texas_esbd.py). Carries state agencies
+    # plus Texas SmartBuy members (counties, ISDs, hospital districts), so
+    # this is the Texas source for local bids too. Matches title + NIGP class
+    # codes locally and descriptions via the site's own keyword search.
+    hits = texas_esbd.search(KEYWORDS)
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("ESBD (TX)", r["title"], r["org"], "TX", r["status"],
+                   r["close_date"], r["link"],
+                   f"ref={r['ref']} {r['nigp'][:100]} {r['description'][:150]}".strip(), now,
+                   _match_facility(r["title"], f"{r['org']}, Texas", facilities))
+        for r in hits
+    ]
+    _classify_and_route("texas_esbd", rows)
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1339,6 +1356,7 @@ PORTALS = {
     "gpr_ga": run_gpr_ga,
     "kansas_esupplier": run_kansas_esupplier,
     "iowa_bids": run_iowa_bids,
+    "texas_esbd": run_texas_esbd,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,
