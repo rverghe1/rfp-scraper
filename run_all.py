@@ -81,7 +81,7 @@ from adapters import (
     mississippi, bidbuy, pa_emarketplace, scbo, utah, bidnet, magic_ms, michigan,
     nh_dhhs, commbuys, oregonbuys, emma_md, nyscr, edison_tn, arbuy, movers_mo,
     instantmarkets_mo, cal_eprocure, kentucky_vss, colorado_vss, nhprocure,
-    arkansas_osp, eva_virginia, webs_wa, gpr_ga,
+    arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier,
 )
 import requests
 
@@ -1167,6 +1167,33 @@ def run_gpr_ga(facilities):
     _classify_and_route("gpr_ga", rows)
 
 
+def run_kansas_esupplier(facilities):
+    # Kansas eSupplier public bid list - public, no login (see
+    # adapters/kansas_esupplier.py). State agencies only; one grid holds
+    # every open event, so fetch it once and filter titles locally.
+    with new_page(headless=True) as page:
+        all_open = kansas_esupplier.fetch_all_open(page)
+    print(f"[kansas_esupplier] {len(all_open)} open events pulled from eSupplier")
+    all_hits, seen = [], set()
+    for kw in KEYWORDS:
+        for r in kansas_esupplier.filter_keyword(all_open, kw):
+            if r["ref"] in seen:
+                continue
+            seen.add(r["ref"])
+            all_hits.append(r)
+
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    # The org column is the state agency, not a jurisdiction - pass "Kansas"
+    # for state signal, same as run_bidbuy.
+    rows = [
+        _build_row("eSupplier (KS)", r["title"], r["org"], "KS", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']}", now,
+                   _match_facility(r["title"], "Kansas", facilities))
+        for r in all_hits
+    ]
+    _classify_and_route("kansas_esupplier", rows)
+
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1282,6 +1309,7 @@ PORTALS = {
     "eva_virginia": run_eva_virginia,
     "webs_wa": run_webs_wa,
     "gpr_ga": run_gpr_ga,
+    "kansas_esupplier": run_kansas_esupplier,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,
