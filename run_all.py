@@ -83,7 +83,7 @@ from adapters import (
     instantmarkets_mo, cal_eprocure, kentucky_vss, colorado_vss, nhprocure,
     arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids, texas_esbd, nc_evp,
     nevada_epro, arizona_app, montana_emacs, new_mexico_jaggaer,
-    louisiana_lapac, vermont_vbrbs,
+    louisiana_lapac, vermont_vbrbs, ctsource,
 )
 import requests
 
@@ -1408,6 +1408,26 @@ def run_vermont_vbrbs(facilities):
     _classify_and_route("vermont_vbrbs", rows)
 
 
+def run_ctsource(facilities):
+    # CTsource (Connecticut) - public WebProcure JSON search, no login, no
+    # browser (see adapters/ctsource.py). State agencies plus towns, cities
+    # and boards of education; creatorOrg names the actual posting body.
+    all_hits, seen = [], set()
+    for kw in KEYWORDS:
+        for r in ctsource.search(kw):
+            if r["ref"] not in seen:
+                seen.add(r["ref"])
+                all_hits.append(r)
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("CTsource (CT)", r["title"], r["org"], "CT", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']} {r['description'][:150]}".strip(), now,
+                   _match_facility(r["title"], f"{r['org']}, Connecticut", facilities))
+        for r in all_hits
+    ]
+    _classify_and_route("ctsource", rows)
+
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1533,6 +1553,7 @@ PORTALS = {
     "new_mexico_jaggaer": run_new_mexico_jaggaer,
     "louisiana_lapac": run_louisiana_lapac,
     "vermont_vbrbs": run_vermont_vbrbs,
+    "ctsource": run_ctsource,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,
