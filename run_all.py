@@ -82,6 +82,7 @@ from adapters import (
     nh_dhhs, commbuys, oregonbuys, emma_md, nyscr, edison_tn, arbuy, movers_mo,
     instantmarkets_mo, cal_eprocure, kentucky_vss, colorado_vss, nhprocure,
     arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids, texas_esbd, nc_evp,
+    nevada_epro, arizona_app, montana_emacs, new_mexico_jaggaer,
 )
 import requests
 
@@ -333,6 +334,24 @@ def _dedupe(hits, key="ref"):
             continue
         seen.add(k)
         out.append(r)
+    return out
+
+
+def _drop_past(hits, field="close_date"):
+    """Drop hits whose deadline has clearly passed, before classification -
+    for portals whose search returns years of closed postings (e.g. Nevada
+    ePro). Unparseable or blank dates are kept for the classifier to judge."""
+    from dateutil import parser as date_parser
+    today = datetime.date.today()
+    out = []
+    for r in hits:
+        raw = (r.get(field) or "").strip()
+        try:
+            d = date_parser.parse(raw, fuzzy=True).date() if raw else None
+        except (ValueError, OverflowError):
+            d = None
+        if d is None or d >= today:
+            out.append(r)
     return out
 
 
@@ -1263,6 +1282,87 @@ def run_nc_evp(facilities):
     ]
     _classify_and_route("nc_evp", rows)
 
+def run_nevada_epro(facilities):
+    # Nevada ePro - Periscope BSO, public, no login (see adapters/nevada_epro.py).
+    # State agencies plus local governments on the state system. The search
+    # returns years of closed bids, so drop past-deadline ones first.
+    all_hits = []
+    with new_page(headless=True) as page:
+        for kw in KEYWORDS:
+            all_hits.extend(nevada_epro.search(page, kw))
+    deduped = _drop_past(_dedupe(all_hits))
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("Nevada ePro", r["title"], r["org"], "NV", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']}", now,
+                   _match_facility(r["title"], f"{r['org']}, Nevada", facilities))
+        for r in deduped
+    ]
+    _classify_and_route("nevada_epro", rows)
+
+
+def run_arizona_app(facilities):
+    # Arizona Procurement Portal - Ivalua, public, no login (see
+    # adapters/arizona_app.py). Only "Open for Bidding" RFx are kept.
+    all_hits = []
+    with new_page(headless=True) as page:
+        for kw in KEYWORDS:
+            all_hits.extend(arizona_app.search(page, kw))
+    deduped = _dedupe(all_hits)
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("APP (AZ)", r["title"], r["org"], "AZ", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']} {r['commodity']}".strip(), now,
+                   _match_facility(r["title"], f"{r['org']}, Arizona", facilities))
+        for r in deduped
+    ]
+    _classify_and_route("arizona_app", rows)
+
+
+def run_montana_emacs(facilities):
+    # Montana eMACS - Jaggaer public site, no login (see adapters/montana_emacs.py).
+    # Pull every open event once and filter title + description locally.
+    with new_page(headless=True) as page:
+        all_open = montana_emacs.fetch_all_open(page)
+    print(f"[montana_emacs] {len(all_open)} open events pulled from eMACS")
+    all_hits, seen = [], set()
+    for kw in KEYWORDS:
+        for r in montana_emacs.filter_keyword(all_open, kw):
+            if r["ref"] not in seen:
+                seen.add(r["ref"])
+                all_hits.append(r)
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("eMACS (MT)", r["title"], "State of Montana", "MT", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']} {r['type']} {r['description'][:150]}".strip(), now,
+                   _match_facility(r["title"], "Montana", facilities))
+        for r in all_hits
+    ]
+    _classify_and_route("montana_emacs", rows)
+
+
+def run_new_mexico_jaggaer(facilities):
+    # New Mexico State Purchasing - Jaggaer public site, no login (see
+    # adapters/new_mexico_jaggaer.py). Same pull-all-then-filter pattern as eMACS.
+    with new_page(headless=True) as page:
+        all_open = new_mexico_jaggaer.fetch_all_open(page)
+    print(f"[new_mexico_jaggaer] {len(all_open)} open events pulled")
+    all_hits, seen = [], set()
+    for kw in KEYWORDS:
+        for r in new_mexico_jaggaer.filter_keyword(all_open, kw):
+            if r["ref"] not in seen:
+                seen.add(r["ref"])
+                all_hits.append(r)
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("NM State Purchasing", r["title"], "State of New Mexico", "NM", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']} {r['type']} {r['description'][:150]}".strip(), now,
+                   _match_facility(r["title"], "New Mexico", facilities))
+        for r in all_hits
+    ]
+    _classify_and_route("new_mexico_jaggaer", rows)
+
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1382,6 +1482,10 @@ PORTALS = {
     "iowa_bids": run_iowa_bids,
     "texas_esbd": run_texas_esbd,
     "nc_evp": run_nc_evp,
+    "nevada_epro": run_nevada_epro,
+    "arizona_app": run_arizona_app,
+    "montana_emacs": run_montana_emacs,
+    "new_mexico_jaggaer": run_new_mexico_jaggaer,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,

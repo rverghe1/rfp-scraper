@@ -18,7 +18,9 @@ reliable).
 """
 
 
-def search(page, base_url, keyword):
+def search(page, base_url, keyword, status_col=10):
+    """status_col: Nevada ePro puts Status at cells[9] (its cells[10] is
+    "Alternate Id"); the original four sites use cells[10]."""
     from urllib.parse import quote_plus
     url = (f"{base_url}/bso/view/search/external/advancedSearchBid.xhtml"
            f"?q={quote_plus(keyword)}&currentDocType=bids")
@@ -40,7 +42,7 @@ def search(page, base_url, keyword):
             "org": cells[2],
             "title": cells[6],
             "close_date": cells[7],
-            "status": cells[10],
+            "status": cells[status_col],
             "link": base_url + href if href.startswith("/") else href,
         })
     return results
