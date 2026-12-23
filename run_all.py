@@ -83,6 +83,7 @@ from adapters import (
     instantmarkets_mo, cal_eprocure, kentucky_vss, colorado_vss, nhprocure,
     arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids, texas_esbd, nc_evp,
     nevada_epro, arizona_app, montana_emacs, new_mexico_jaggaer,
+    louisiana_lapac, vermont_vbrbs,
 )
 import requests
 
@@ -1363,6 +1364,50 @@ def run_new_mexico_jaggaer(facilities):
     _classify_and_route("new_mexico_jaggaer", rows)
 
 
+def run_louisiana_lapac(facilities):
+    # Louisiana LaPAC - public GET search, no login, no browser (see
+    # adapters/louisiana_lapac.py). Pull every open bid, filter titles locally.
+    all_open = louisiana_lapac.fetch_all_open()
+    print(f"[louisiana_lapac] {len(all_open)} open solicitations pulled from LaPAC")
+    all_hits, seen = [], set()
+    for kw in KEYWORDS:
+        for r in louisiana_lapac.filter_keyword(all_open, kw):
+            if r["ref"] not in seen:
+                seen.add(r["ref"])
+                all_hits.append(r)
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("LaPAC (LA)", r["title"], "Louisiana", "LA", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']} issued {r['issued']}", now,
+                   _match_facility(r["title"], "Louisiana", facilities))
+        for r in all_hits
+    ]
+    _classify_and_route("louisiana_lapac", rows)
+
+
+def run_vermont_vbrbs(facilities):
+    # Vermont Business Registry and Bid System - state agencies plus towns,
+    # cities and other local bodies; public, no login (see
+    # adapters/vermont_vbrbs.py). Pull every open bid, filter titles locally.
+    with new_page(headless=True) as page:
+        all_open = vermont_vbrbs.fetch_all_open(page)
+    print(f"[vermont_vbrbs] {len(all_open)} open bids pulled")
+    all_hits, seen = [], set()
+    for kw in KEYWORDS:
+        for r in vermont_vbrbs.filter_keyword(all_open, kw):
+            if r["ref"] not in seen:
+                seen.add(r["ref"])
+                all_hits.append(r)
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("Vermont Bid System", r["title"], r["org"], "VT", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']}", now,
+                   _match_facility(r["title"], f"{r['org']}, Vermont", facilities))
+        for r in all_hits
+    ]
+    _classify_and_route("vermont_vbrbs", rows)
+
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1486,6 +1531,8 @@ PORTALS = {
     "arizona_app": run_arizona_app,
     "montana_emacs": run_montana_emacs,
     "new_mexico_jaggaer": run_new_mexico_jaggaer,
+    "louisiana_lapac": run_louisiana_lapac,
+    "vermont_vbrbs": run_vermont_vbrbs,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,
