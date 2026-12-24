@@ -83,7 +83,7 @@ from adapters import (
     instantmarkets_mo, cal_eprocure, kentucky_vss, colorado_vss, nhprocure,
     arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids, texas_esbd, nc_evp,
     nevada_epro, arizona_app, montana_emacs, new_mexico_jaggaer,
-    louisiana_lapac, vermont_vbrbs, ctsource,
+    louisiana_lapac, vermont_vbrbs, ctsource, idaho_purchasing,
 )
 import requests
 
@@ -1466,6 +1466,28 @@ def run_ctsource(facilities):
     _classify_and_route("ctsource", rows)
 
 
+def run_idaho_purchasing(facilities):
+    # Idaho Division of Purchasing open & future solicitations - public JSON,
+    # no login, no browser (see adapters/idaho_purchasing.py). Includes
+    # upcoming solicitations before they post; past-deadline ones dropped.
+    all_open = _drop_past(idaho_purchasing.fetch_all_open())
+    print(f"[idaho_purchasing] {len(all_open)} open/upcoming solicitations pulled")
+    all_hits, seen = [], set()
+    for kw in KEYWORDS:
+        for r in idaho_purchasing.filter_keyword(all_open, kw):
+            if r["ref"] not in seen:
+                seen.add(r["ref"])
+                all_hits.append(r)
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("Idaho Purchasing", r["title"], r["org"], "ID", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']} {r['description'][:150]}".strip(), now,
+                   _match_facility(r["title"], "Idaho", facilities))
+        for r in all_hits
+    ]
+    _classify_and_route("idaho_purchasing", rows)
+
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1600,6 +1622,7 @@ PORTALS = {
     "louisiana_lapac": run_louisiana_lapac,
     "vermont_vbrbs": run_vermont_vbrbs,
     "ctsource": run_ctsource,
+    "idaho_purchasing": run_idaho_purchasing,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,
