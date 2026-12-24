@@ -903,6 +903,44 @@ def run_bidnet_north_carolina(facilities):
     _run_bidnet_group("BidNet North Carolina (local)", "north-carolina", "NC", "North Carolina", facilities)
 
 
+# Added 2026-12-24 for states with no state-portal adapter we can use: ND
+# Buys, Alabama Buys and WV wvOASIS-style portals sit behind a captcha /
+# browser check or were down, and these BidNet group pages were confirmed
+# live with state-scoped results ("services": ND 23, SD 25, HI 25, ID 25,
+# AK 25, NE 25, WV 25, OK 11 on page 1).
+
+def run_bidnet_north_dakota(facilities):
+    _run_bidnet_group("BidNet North Dakota (local)", "north-dakota", "ND", "North Dakota", facilities)
+
+
+def run_bidnet_south_dakota(facilities):
+    _run_bidnet_group("BidNet South Dakota (local)", "south-dakota", "SD", "South Dakota", facilities)
+
+
+def run_bidnet_hawaii(facilities):
+    _run_bidnet_group("BidNet Hawaii (local)", "hawaii", "HI", "Hawaii", facilities)
+
+
+def run_bidnet_idaho(facilities):
+    _run_bidnet_group("BidNet Idaho (local)", "idaho", "ID", "Idaho", facilities)
+
+
+def run_bidnet_alaska(facilities):
+    _run_bidnet_group("BidNet Alaska (local)", "alaska", "AK", "Alaska", facilities)
+
+
+def run_bidnet_nebraska(facilities):
+    _run_bidnet_group("BidNet Nebraska (local)", "nebraska", "NE", "Nebraska", facilities)
+
+
+def run_bidnet_west_virginia(facilities):
+    _run_bidnet_group("BidNet West Virginia (local)", "west-virginia", "WV", "West Virginia", facilities)
+
+
+def run_bidnet_oklahoma(facilities):
+    _run_bidnet_group("BidNet Oklahoma (local)", "oklahoma", "OK", "Oklahoma", facilities)
+
+
 def run_movers_mo(facilities):
     # Missouri STATE board - MissouriBUYS powered by MOVERS (Oracle Fusion).
     # No browser: the public "Solicitation Abstracts" listing is backed by
@@ -1535,6 +1573,14 @@ PORTALS = {
     "bidnet_kansas": run_bidnet_kansas,
     "bidnet_florida": run_bidnet_florida,
     "bidnet_north_carolina": run_bidnet_north_carolina,
+    "bidnet_north_dakota": run_bidnet_north_dakota,
+    "bidnet_south_dakota": run_bidnet_south_dakota,
+    "bidnet_hawaii": run_bidnet_hawaii,
+    "bidnet_idaho": run_bidnet_idaho,
+    "bidnet_alaska": run_bidnet_alaska,
+    "bidnet_nebraska": run_bidnet_nebraska,
+    "bidnet_west_virginia": run_bidnet_west_virginia,
+    "bidnet_oklahoma": run_bidnet_oklahoma,
     "cal_eprocure": run_cal_eprocure,
     "kentucky_vss": run_kentucky_vss,
     "colorado_vss": run_colorado_vss,
