@@ -84,7 +84,7 @@ from adapters import (
     arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids, texas_esbd, nc_evp,
     nevada_epro, arizona_app, montana_emacs, new_mexico_jaggaer,
     louisiana_lapac, vermont_vbrbs, ctsource, idaho_purchasing,
-    la_county,
+    la_county, san_diego_county,
 )
 import requests
 
@@ -1510,6 +1510,24 @@ def run_la_county(facilities):
     _classify_and_route("la_county", rows)
 
 
+def run_san_diego_county(facilities):
+    # San Diego County BuyNet - Ivalua public RFx list, no login (see
+    # adapters/san_diego_county.py). Only Open RFx; lots share an RFx #.
+    all_hits = []
+    with new_page(headless=True) as page:
+        for kw in KEYWORDS:
+            all_hits.extend(san_diego_county.search(page, kw))
+    deduped = _dedupe(all_hits)
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("San Diego County BuyNet", r["title"], r["org"], "CA", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']} {r['commodity']}".strip(), now,
+                   _match_facility(r["title"], "San Diego County, California", facilities))
+        for r in deduped
+    ]
+    _classify_and_route("san_diego_county", rows)
+
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1646,6 +1664,7 @@ PORTALS = {
     "ctsource": run_ctsource,
     "idaho_purchasing": run_idaho_purchasing,
     "la_county": run_la_county,
+    "san_diego_county": run_san_diego_county,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,
