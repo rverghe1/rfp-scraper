@@ -44,6 +44,10 @@ PUBLIC_PORTALS = {
     "Cook County, IL": "https://cookcountyil.bonfirehub.com",
     "Ramsey County, MN": "https://ramseycountymn.bonfirehub.com",
     "Chatham County, GA": "https://chathamcountyga.bonfirehub.com",
+    # Milwaukee County runs DHHS/BHS human-services RFPs here; Broward
+    # moved its whole bid process to Bonfire ("BPRO").
+    "Milwaukee County, WI": "https://countymilwaukee.bonfirehub.com",
+    "Broward County, FL": "https://broward.bonfirehub.com",
 }
 
 _STATUS_NAMES = {"1": "Draft", "2": "Scheduled", "3": "Cancelled",

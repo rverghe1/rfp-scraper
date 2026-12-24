@@ -84,7 +84,7 @@ from adapters import (
     arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids, texas_esbd, nc_evp,
     nevada_epro, arizona_app, montana_emacs, new_mexico_jaggaer,
     louisiana_lapac, vermont_vbrbs, ctsource, idaho_purchasing,
-    la_county, san_diego_county, hennepin_county,
+    la_county, san_diego_county, hennepin_county, phlcontracts,
 )
 import requests
 
@@ -955,6 +955,52 @@ def run_bidnet_west_virginia(facilities):
 def run_bidnet_oklahoma(facilities):
     _run_bidnet_group("BidNet Oklahoma (local)", "oklahoma", "OK", "Oklahoma", facilities)
 
+# County/city postings for the big LTC states (added 2026-12-24); the
+# national search's 3-page cap crowds these out.
+
+def run_bidnet_texas(facilities):
+    _run_bidnet_group("BidNet Texas (local)", "texas", "TX", "Texas", facilities)
+
+
+def run_bidnet_wisconsin(facilities):
+    _run_bidnet_group("BidNet Wisconsin (local)", "wisconsin", "WI", "Wisconsin", facilities)
+
+
+def run_bidnet_illinois(facilities):
+    _run_bidnet_group("BidNet Illinois (local)", "illinois", "IL", "Illinois", facilities)
+
+
+def run_bidnet_pennsylvania(facilities):
+    _run_bidnet_group("BidNet Pennsylvania (local)", "pennsylvania", "PA", "Pennsylvania", facilities)
+
+
+def run_bidnet_maryland(facilities):
+    _run_bidnet_group("BidNet Maryland (local)", "maryland", "MD", "Maryland", facilities)
+
+
+def run_bidnet_new_york(facilities):
+    _run_bidnet_group("BidNet New York (local)", "new-york", "NY", "New York", facilities)
+
+
+def run_bidnet_new_jersey(facilities):
+    _run_bidnet_group("BidNet New Jersey (local)", "new-jersey", "NJ", "New Jersey", facilities)
+
+
+def run_bidnet_missouri(facilities):
+    _run_bidnet_group("BidNet Missouri (local)", "missouri", "MO", "Missouri", facilities)
+
+
+def run_bidnet_arizona(facilities):
+    _run_bidnet_group("BidNet Arizona (local)", "arizona", "AZ", "Arizona", facilities)
+
+
+def run_bidnet_indiana(facilities):
+    _run_bidnet_group("BidNet Indiana (local)", "indiana", "IN", "Indiana", facilities)
+
+
+def run_bidnet_tennessee(facilities):
+    _run_bidnet_group("BidNet Tennessee (local)", "tennessee", "TN", "Tennessee", facilities)
+
 
 def run_movers_mo(facilities):
     # Missouri STATE board - MissouriBUYS powered by MOVERS (Oracle Fusion).
@@ -1564,6 +1610,23 @@ def run_hennepin_county(facilities):
     _classify_and_route("hennepin_county", rows)
 
 
+def run_phlcontracts(facilities):
+    # City of Philadelphia - Periscope BSO, public (see adapters/phlcontracts.py).
+    all_hits = []
+    with new_page(headless=True) as page:
+        for kw in KEYWORDS:
+            all_hits.extend(phlcontracts.search(page, kw))
+    deduped = _drop_past(_dedupe(all_hits))
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("PHLContracts (Philadelphia)", r["title"], r["org"], "PA", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']}", now,
+                   _match_facility(r["title"], f"{r['org']}, Pennsylvania", facilities))
+        for r in deduped
+    ]
+    _classify_and_route("phlcontracts", rows)
+
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1679,6 +1742,17 @@ PORTALS = {
     "bidnet_nebraska": run_bidnet_nebraska,
     "bidnet_west_virginia": run_bidnet_west_virginia,
     "bidnet_oklahoma": run_bidnet_oklahoma,
+    "bidnet_texas": run_bidnet_texas,
+    "bidnet_wisconsin": run_bidnet_wisconsin,
+    "bidnet_illinois": run_bidnet_illinois,
+    "bidnet_pennsylvania": run_bidnet_pennsylvania,
+    "bidnet_maryland": run_bidnet_maryland,
+    "bidnet_new_york": run_bidnet_new_york,
+    "bidnet_new_jersey": run_bidnet_new_jersey,
+    "bidnet_missouri": run_bidnet_missouri,
+    "bidnet_arizona": run_bidnet_arizona,
+    "bidnet_indiana": run_bidnet_indiana,
+    "bidnet_tennessee": run_bidnet_tennessee,
     "cal_eprocure": run_cal_eprocure,
     "kentucky_vss": run_kentucky_vss,
     "colorado_vss": run_colorado_vss,
@@ -1702,6 +1776,7 @@ PORTALS = {
     "la_county": run_la_county,
     "san_diego_county": run_san_diego_county,
     "hennepin_county": run_hennepin_county,
+    "phlcontracts": run_phlcontracts,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,
