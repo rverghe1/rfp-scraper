@@ -84,7 +84,7 @@ from adapters import (
     arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids, texas_esbd, nc_evp,
     nevada_epro, arizona_app, montana_emacs, new_mexico_jaggaer,
     louisiana_lapac, vermont_vbrbs, ctsource, idaho_purchasing,
-    la_county, san_diego_county,
+    la_county, san_diego_county, hennepin_county,
 )
 import requests
 
@@ -1542,6 +1542,28 @@ def run_san_diego_county(facilities):
     _classify_and_route("san_diego_county", rows)
 
 
+def run_hennepin_county(facilities):
+    # Hennepin County (MN) Supplier Portal - public PeopleSoft list, no login
+    # (see adapters/hennepin_county.py). Pull every open event, filter titles.
+    with new_page(headless=True) as page:
+        all_open = hennepin_county.fetch_all_open(page)
+    print(f"[hennepin_county] {len(all_open)} open events pulled")
+    all_hits, seen = [], set()
+    for kw in KEYWORDS:
+        for r in hennepin_county.filter_keyword(all_open, kw):
+            if r["ref"] not in seen:
+                seen.add(r["ref"])
+                all_hits.append(r)
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("Hennepin County", r["title"], r["org"], "MN", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']}", now,
+                   _match_facility(r["title"], "Hennepin County, Minnesota", facilities))
+        for r in all_hits
+    ]
+    _classify_and_route("hennepin_county", rows)
+
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1679,6 +1701,7 @@ PORTALS = {
     "idaho_purchasing": run_idaho_purchasing,
     "la_county": run_la_county,
     "san_diego_county": run_san_diego_county,
+    "hennepin_county": run_hennepin_county,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,

@@ -37,6 +37,13 @@ PUBLIC_PORTALS = {
     "Hillsborough County, FL": "https://hillsboroughcounty.bonfirehub.com",
     "Waukesha County, WI": "https://waukeshacounty.bonfirehub.com",
     "Franklin County, OH": "https://franklincountyohio.bonfirehub.com",
+    # Subdomains with a state suffix (found by DNS 2026-12-24). Harris
+    # County Purchasing also runs Harris Health (county hospitals) bids.
+    "Harris County, TX": "https://harriscountytx.bonfirehub.com",
+    "Fort Bend County, TX": "https://fortbendcountytx.bonfirehub.com",
+    "Cook County, IL": "https://cookcountyil.bonfirehub.com",
+    "Ramsey County, MN": "https://ramseycountymn.bonfirehub.com",
+    "Chatham County, GA": "https://chathamcountyga.bonfirehub.com",
 }
 
 _STATUS_NAMES = {"1": "Draft", "2": "Scheduled", "3": "Cancelled",
