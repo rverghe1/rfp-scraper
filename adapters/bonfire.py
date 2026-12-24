@@ -23,6 +23,22 @@ from core.secrets_loader import get_portal
 
 LOGIN_URL = "https://vendor.bonfirehub.com/"
 
+# County portals in our top LTC states that aren't in the logged-in
+# account's network (discover_org_portals). Each portal's Open tab and its
+# section-data JSON are public, so fetch_all() works on them without the
+# account. Confirmed live 2026-12-24. Bonfire rate-limits (HTTP 429) a burst
+# of portal loads from one IP, so run_bonfire() pauses between portals.
+# (San Bernardino County's portal has no open-opportunities tab - it posts
+# bids elsewhere - so it isn't listed.)
+PUBLIC_PORTALS = {
+    "Denton County, TX": "https://dentoncounty.bonfirehub.com",
+    "Alameda County, CA": "https://alamedacounty.bonfirehub.com",
+    "Ventura County, CA": "https://ventura.bonfirehub.com",
+    "Hillsborough County, FL": "https://hillsboroughcounty.bonfirehub.com",
+    "Waukesha County, WI": "https://waukeshacounty.bonfirehub.com",
+    "Franklin County, OH": "https://franklincountyohio.bonfirehub.com",
+}
+
 _STATUS_NAMES = {"1": "Draft", "2": "Scheduled", "3": "Cancelled",
                   "4": "Awarded", "5": "Closed", "6": "Open"}
 

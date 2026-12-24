@@ -359,11 +359,25 @@ def _drop_past(hits, field="close_date"):
 
 def run_bonfire(facilities):
     all_hits = []
+    import time
     with new_page(headless=True) as page:
-        bonfire.login(page)
-        orgs = bonfire.discover_org_portals(page)
+        # The account's network first; if the login breaks, still read the
+        # public county portals rather than failing the whole source.
+        try:
+            bonfire.login(page)
+            orgs = bonfire.discover_org_portals(page)
+        except Exception as e:
+            print(f"[bonfire] login/network discovery failed ({type(e).__name__}: {e}) - public portals only")
+            orgs = {}
         print(f"[bonfire] {len(orgs)} connected org portals")
-        for org_name, org_url in orgs.items():
+        known = {u.rstrip("/") for u in orgs.values()}
+        for name, url in bonfire.PUBLIC_PORTALS.items():
+            if url.rstrip("/") not in known:
+                orgs[name] = url
+        print(f"[bonfire] {len(orgs)} portals in all (incl. public county portals)")
+        for i, (org_name, org_url) in enumerate(orgs.items()):
+            if i:
+                time.sleep(5)  # Bonfire answers 429 to a quick burst of portal loads
             org_url = org_url.rstrip("/")
             for tab in ("open", "past"):
                 rows = bonfire.fetch_all(page, org_url, tab=tab)
