@@ -84,6 +84,7 @@ from adapters import (
     arkansas_osp, eva_virginia, webs_wa, gpr_ga, kansas_esupplier, iowa_bids, texas_esbd, nc_evp,
     nevada_epro, arizona_app, montana_emacs, new_mexico_jaggaer,
     louisiana_lapac, vermont_vbrbs, ctsource, idaho_purchasing,
+    la_county,
 )
 import requests
 
@@ -1488,6 +1489,27 @@ def run_idaho_purchasing(facilities):
     _classify_and_route("idaho_purchasing", rows)
 
 
+def run_la_county(facilities):
+    # Los Angeles County - every department's open solicitations from the
+    # public CSV export, no login, no browser (see adapters/la_county.py).
+    all_open = la_county.fetch_all_open()
+    print(f"[la_county] {len(all_open)} open solicitations pulled")
+    all_hits, seen = [], set()
+    for kw in KEYWORDS:
+        for r in la_county.filter_keyword(all_open, kw):
+            if r["ref"] not in seen:
+                seen.add(r["ref"])
+                all_hits.append(r)
+    now = datetime.datetime.now().isoformat(timespec="seconds")
+    rows = [
+        _build_row("LA County", r["title"], f"LA County - {r['org']}", "CA", r["status"],
+                   r["close_date"], r["link"], f"ref={r['ref']} {r['description'][:150]}".strip(), now,
+                   _match_facility(r["title"], "Los Angeles County, California", facilities))
+        for r in all_hits
+    ]
+    _classify_and_route("la_county", rows)
+
+
 # Ordered by real facility coverage (confirmed by cross-referencing each
 # portal's actual state/county reach against data/facilities.csv - see the
 # 2026-09 coverage audit). Default `python3 run_all.py` (no args) runs them
@@ -1623,6 +1645,7 @@ PORTALS = {
     "vermont_vbrbs": run_vermont_vbrbs,
     "ctsource": run_ctsource,
     "idaho_purchasing": run_idaho_purchasing,
+    "la_county": run_la_county,
     "nh_dhhs": run_nh_dhhs,
     "pa_emarketplace": run_pa_emarketplace,
     "mississippi": run_mississippi,
